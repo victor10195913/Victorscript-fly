@@ -1,0 +1,62 @@
+-- LocalScript em StarterPlayerScripts ou StarterCharacterScripts
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local root = character:WaitForChild("HumanoidRootPart")
+local camera = workspace.CurrentCamera
+
+-- Configurações
+local flySpeed = 50
+local flying = false
+local moveDirection = Vector3.new(0, 0, 0)
+
+-- Função para ativar/desativar voo
+local function toggleFly()
+	flying = not flying
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	
+	if flying then
+		humanoid.PlatformStand = true -- Desativa animações de caminhada e física padrão
+	else
+		humanoid.PlatformStand = false
+	end
+end
+
+-- Input para ligar o voo (tecla E)
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.E then
+		toggleFly()
+	end
+end)
+
+-- Loop principal de física
+RunService.RenderStepped:Connect(function(dt)
+	if not flying then return end
+	
+	-- Captura direção baseada nos inputs WASD tradicionais
+	local moveInput = Vector3.new(
+		(UserInputService:IsKeyDown(Enum.KeyCode.D) and 1 or 0) - (UserInputService:IsKeyDown(Enum.KeyCode.A) and 1 or 0),
+		(UserInputService:IsKeyDown(Enum.KeyCode.Space) and 1 or 0) - (UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) and 1 or 0),
+		(UserInputService:IsKeyDown(Enum.KeyCode.S) and 1 or 0) - (UserInputService:IsKeyDown(Enum.KeyCode.W) and 1 or 0)
+	)
+	
+	-- Converte direção do input para o espaço da câmera
+	local cameraFrame = camera.CFrame
+	local lookVector = cameraFrame.LookVector
+	local rightVector = cameraFrame.RightVector
+	local upVector = Vector3.new(0, 1, 0)
+	
+	local moveVec = (cameraFrame.RightVector * moveInput.X) + (cameraFrame.LookVector * -moveInput.Z) + (upVector * moveInput.Y)
+	
+	if moveVec.Magnitude > 0 then
+		moveVec = moveVec.Unit
+	end
+	
+	-- Aplica a posição via CFrame (Linear Interpolation para suavidade)
+	root.Velocity = Vector3.new(0, 0.1, 0) -- Anula a gravidade básica
+	root.CFrame = CFrame.new(root.Position, root.Position + lookVector) * CFrame.new(moveVec * flySpeed * dt)
+end)# Victorscript-fly
